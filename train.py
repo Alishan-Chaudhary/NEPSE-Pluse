@@ -24,12 +24,13 @@ from nepse_client import get_client
 
 
 def train_one(symbol: str):
-    prices = data_loader.load_full_price_history(symbol)
+    records, source = data_loader.load_training_records(symbol)
+    prices = [record["price"] for record in records]
     csv_count = len(data_loader.load_csv_prices(symbol))
     print(f"[{symbol}] {len(prices)} usable price points "
-          f"({csv_count} historical + {max(len(prices) - csv_count, 0)} live)")
+        f"({csv_count} historical + {max(len(prices) - csv_count, 0)} {source})")
     model = SymbolModel(symbol)
-    report = model.train(prices)
+    report = model.train(prices, source)
     print(f"  -> {report}\n")
 
 

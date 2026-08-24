@@ -27,15 +27,22 @@ def ensure_trained(model_obj: SymbolModel, symbol: str) -> None:
     (re-run train.py or call retrain() to refresh with newer data)."""
     if model_obj.trained:
         return
-    history = data_loader.load_full_price_history(symbol)
+    records, source = data_loader.load_training_records(symbol)
+    history = [record["price"] for record in records]
     if len(history) >= config.MIN_HISTORY_FOR_MODEL:
-        model_obj.train(history)
+        model_obj.train(history, source)
 
 
 def retrain(symbol: str) -> dict:
     model_obj = get_or_create(symbol)
-    history = data_loader.load_full_price_history(symbol)
-    return model_obj.train(history)
+    records, source = data_loader.load_training_records(symbol)
+    return model_obj.train([record["price"] for record in records], source)
+
+
+def performance(symbol: str) -> dict:
+    model_obj = get_or_create(symbol)
+    records, source = data_loader.load_training_records(symbol)
+    return model_obj.backtest([record["price"] for record in records], source)
 
 
 def tracked_symbols() -> list[str]:

@@ -61,7 +61,7 @@ def _store_full_snapshot():
     return stored, ts, source
 
 
-def _update_predictions_for_tracked(symbols_data: dict, ts: str):
+def _update_predictions_for_tracked(symbols_data: dict, ts: str, source: str):
     if not ts:
         return
     for symbol in model_registry.tracked_symbols():
@@ -73,7 +73,7 @@ def _update_predictions_for_tracked(symbols_data: dict, ts: str):
         model_obj = model_registry.get_or_create(symbol)
         model_registry.ensure_trained(model_obj, symbol)
         result = model_obj.predict_next_price(recent)
-        database.insert_prediction(symbol, recent[-1], result["predicted_price"], result["model_type"], ts)
+        database.insert_prediction(symbol, recent[-1], result["predicted_price"], result["model_type"], ts, source)
 
 
 def _market_tick():
@@ -82,7 +82,7 @@ def _market_tick():
     symbols_data, ts, source = _store_full_snapshot()
     if not symbols_data:
         return
-    _update_predictions_for_tracked(symbols_data, ts)
+    _update_predictions_for_tracked(symbols_data, ts, source)
     logger.info("Market tick complete (%s source, %d symbols stored, %d actively tracked)",
                 source, len(symbols_data), len(model_registry.tracked_symbols()))
 
@@ -92,7 +92,7 @@ def _directory_tick():
     if not symbols_data:
         logger.warning("Directory refresh got no data this cycle.")
         return
-    _update_predictions_for_tracked(symbols_data, ts)
+    _update_predictions_for_tracked(symbols_data, ts, source)
     logger.info("Directory/price refresh complete (%s source, %d symbols)", source, len(symbols_data))
 
 

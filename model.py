@@ -14,7 +14,6 @@ import os
 import joblib
 import numpy as np
 from sklearn.ensemble import GradientBoostingRegressor
-from sklearn.metrics import mean_absolute_error
 
 import config
 import features
@@ -26,18 +25,25 @@ class SymbolModel:
         self.symbol = symbol
         self.model = None
         self.trained = False
+        self.source = None
         self._path = os.path.join(config.MODEL_DIR, f"{symbol}.joblib")
         self._try_load()
 
     def _try_load(self):
         if os.path.exists(self._path):
             try:
-                self.model = joblib.load(self._path)
+                artifact = joblib.load(self._path)
+                if not isinstance(artifact, dict) or "model" not in artifact or "source" not in artifact:
+                    return
+                if artifact.get("feature_names") != features.FEATURE_NAMES:
+                    return
+                self.model = artifact["model"]
+                self.source = artifact["source"]
                 self.trained = True
             except Exception:
                 self.trained = False
 
-    def train(self, prices: list[float]) -> dict:
+    def train(self, prices: list[float], source: str = "demo") -> dict:
         prices = sanitize.sanitize_price_series(prices, config.MAX_RELATIVE_PRICE_JUMP)
         X, y = features.build_training_dataset(
             prices, config.LOOKBACK_WINDOW, config.PREDICTION_HORIZON_STEPS
@@ -45,30 +51,92 @@ class SymbolModel:
         if len(X) < 20:
             return {"symbol": self.symbol, "status": "skipped", "reason": f"only {len(X)} training rows"}
 
-        split = int(len(X) * 0.85)
-        X_train, X_test = X[:split], X[split:]
-        y_train, y_test = y[:split], y[split:]
-
-        model = GradientBoostingRegressor(
-            n_estimators=150, max_depth=3, learning_rate=0.05, random_state=42
-        )
-        model.fit(X_train, y_train)
-
-        mae = None
-        if len(X_test) > 0:
-            preds = model.predict(X_test)
-            mae = float(mean_absolute_error(y_test, preds))
+        model = self._fit_model(X, y)
+        backtest = self.backtest(prices, source)
 
         os.makedirs(config.MODEL_DIR, exist_ok=True)
-        joblib.dump(model, self._path)
+        joblib.dump({"model": model, "source": source, "feature_names": features.FEATURE_NAMES}, self._path)
         self.model = model
+        self.source = source
         self.trained = True
 
         return {
             "symbol": self.symbol,
             "status": "trained",
             "rows": len(X),
-            "test_mae_return": mae,
+            "backtest": backtest,
+        }
+
+    @staticmethod
+    def _fit_model(X, y):
+        model = GradientBoostingRegressor(
+            n_estimators=150, max_depth=3, learning_rate=0.05, random_state=42
+        )
+        model.fit(X, y)
+        return model
+
+    def backtest(self, prices: list[float], source: str) -> dict:
+        prices = sanitize.sanitize_price_series(prices, config.MAX_RELATIVE_PRICE_JUMP)
+        samples = features.build_training_samples(
+            prices, config.LOOKBACK_WINDOW, config.PREDICTION_HORIZON_STEPS
+        )
+        result = {
+            "symbol": self.symbol,
+            "data_source": source,
+            "status": "insufficient_real_data" if source != "live" else "insufficient_data",
+            "sufficient_data": False,
+            "evaluated_predictions": 0,
+            "mae": None,
+            "rmse": None,
+            "mape": None,
+            "direction_accuracy": None,
+            "baseline_mae": None,
+            "model_beats_baseline": None,
+        }
+        if source != "live":
+            return result
+
+        cutoff = int(len(prices) * 0.8)
+        train_samples = [s for s in samples if s["target_index"] < cutoff]
+        test_samples = [s for s in samples if s["feature_end"] >= cutoff]
+        if len(train_samples) < config.MIN_HISTORY_FOR_MODEL or len(test_samples) < config.MIN_EVALUATION_SAMPLES:
+            return result
+
+        train_X = np.array([s["features"] for s in train_samples])
+        train_y = np.array([s["target_return"] for s in train_samples])
+        test_X = np.array([s["features"] for s in test_samples])
+        test_model = self._fit_model(train_X, train_y)
+        predicted_prices = np.array([
+            s["current_price"] * (1 + float(predicted_return))
+            for s, predicted_return in zip(test_samples, test_model.predict(test_X))
+        ])
+        actual_prices = np.array([s["future_price"] for s in test_samples])
+        baseline_prices = np.array([s["current_price"] for s in test_samples])
+        metrics = self._metrics(actual_prices, predicted_prices, baseline_prices)
+        result.update(metrics)
+        result["status"] = "evaluated"
+        result["sufficient_data"] = True
+        result["evaluated_predictions"] = len(test_samples)
+        return result
+
+    @staticmethod
+    def _metrics(actual, predicted, baseline) -> dict:
+        actual = np.asarray(actual, dtype=float)
+        predicted = np.asarray(predicted, dtype=float)
+        baseline = np.asarray(baseline, dtype=float)
+        errors = actual - predicted
+        baseline_errors = actual - baseline
+        nonzero = actual != 0
+        direction_correct = (
+            np.sign(predicted - baseline) == np.sign(actual - baseline)
+        )
+        return {
+            "mae": round(float(np.mean(np.abs(errors))), 4),
+            "rmse": round(float(np.sqrt(np.mean(errors ** 2))), 4),
+            "mape": round(float(np.mean(np.abs(errors[nonzero] / actual[nonzero])) * 100), 4) if np.any(nonzero) else None,
+            "direction_accuracy": round(float(np.mean(direction_correct) * 100), 2),
+            "baseline_mae": round(float(np.mean(np.abs(baseline_errors))), 4),
+            "model_beats_baseline": bool(np.mean(np.abs(errors)) < np.mean(np.abs(baseline_errors))),
         }
 
     def predict_next_price(self, recent_prices: list[float]) -> dict:

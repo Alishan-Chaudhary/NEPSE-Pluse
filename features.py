@@ -46,6 +46,15 @@ def build_training_dataset(prices: list[float], lookback: int, horizon: int):
     trailing `lookback` window, and y is the % return `horizon` steps later.
     """
     X, y = [], []
+    for sample in build_training_samples(prices, lookback, horizon):
+        X.append(sample["features"])
+        y.append(sample["target_return"])
+    return np.array(X), np.array(y)
+
+
+def build_training_samples(prices: list[float], lookback: int, horizon: int) -> list[dict]:
+    """Build samples while retaining raw indexes for time-series backtests."""
+    samples = []
     for i in range(lookback, len(prices) - horizon):
         window = prices[i - lookback : i]
         feats = build_feature_vector(window)
@@ -56,6 +65,12 @@ def build_training_dataset(prices: list[float], lookback: int, horizon: int):
         if current_price == 0:
             continue
         target_return = (future_price / current_price) - 1
-        X.append(feats)
-        y.append(target_return)
-    return np.array(X), np.array(y)
+        samples.append({
+            "features": feats,
+            "target_return": target_return,
+            "current_price": current_price,
+            "future_price": future_price,
+            "feature_end": i,
+            "target_index": i + horizon,
+        })
+    return samples

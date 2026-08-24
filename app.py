@@ -110,7 +110,7 @@ def api_performance(symbol):
     symbol = symbol.upper()
     if not _SYMBOL_RE.match(symbol):
         return jsonify({"error": "invalid symbol"}), 400
-    return jsonify(database.get_prediction_performance(symbol))
+    return jsonify(model_registry.performance(symbol))
 
 
 @app.route("/api/retrain/<symbol>", methods=["POST"])

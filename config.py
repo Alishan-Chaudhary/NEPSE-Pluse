@@ -30,6 +30,7 @@ DIRECTORY_REFRESH_SECONDS = 900   # how often to refresh prices/symbol list REGA
 LOOKBACK_WINDOW = 20              # snapshots used to build features
 PREDICTION_HORIZON_STEPS = 5      # predict this many polls into the future
 MIN_HISTORY_FOR_MODEL = 40        # rows needed before a trained model is used
+MIN_EVALUATION_SAMPLES = 5        # minimum unseen rows for a reported backtest
 MAX_RELATIVE_PRICE_JUMP = 0.30    # reject/truncate any single-step price change
                                    # bigger than this (30%) as implausible —
                                    # guards against parsing glitches and any
@@ -45,3 +46,5 @@ MODEL_DIR = os.path.join(BASE_DIR, "models", "saved")
 # testing the app without hitting NEPSE's servers). Leave False to try
 # the real feed first and fall back to demo automatically on failure.
 FORCE_DEMO_MODE = os.environ.get("NEPSE_DEMO_MODE", "false").lower() == "true"
+# Generated CSVs are demo data unless explicitly replaced with real exports.
+HISTORICAL_DATA_SOURCE = os.environ.get("NEPSE_HISTORICAL_SOURCE", "demo").lower()

@@ -178,7 +178,7 @@
     $("hero-delta").className = `delta ${cls}`;
     $("hero-delta").textContent = pct === null ? "—" : `${arrow(pct)} ${pct.toFixed(2)}% forecast move`;
     $("hero-predicted").textContent = fmt(entry.predicted);
-    $("hero-model-tag").textContent = entry.model_type || "";
+    $("hero-model-tag").textContent = entry.model_type ? `${entry.model_type} · ${entry.data_source || "demo"}` : "";
     $("hero-pred-label").textContent = entry.prediction_label || "Forecast";
   }
 
@@ -209,7 +209,7 @@
           <div class="price">${fmt(entry.actual)}</div>
           <div class="delta ${cls}">${pct === null ? "—" : arrow(pct) + " " + pct.toFixed(2) + "%"}</div>
           <div class="pred-line">${entry.prediction_label || "forecast"}: <strong>${fmt(entry.predicted)}</strong>
-            <span class="model-tag">${entry.model_type || ""}</span>
+            <span class="model-tag">${entry.model_type ? `${entry.model_type} · ${entry.data_source || "demo"}` : ""}</span>
           </div>`;
       }
       card.addEventListener("click", (e) => {
@@ -258,12 +258,15 @@
   }
 
   function renderPerformance(performance) {
-    $("performance-source").textContent = performance.data_source === "live" ? "(live data only)" : "";
+    $("performance-source").textContent = performance.status === "evaluated" ? "(real market data)" : "(demo data only)";
     $("performance-count").textContent = performance.evaluated_predictions || 0;
-    const enough = performance.sufficient_data;
+    const enough = performance.sufficient_data && performance.data_source === "live";
     $("performance-mae").textContent = enough ? fmt(performance.mae) : "Not enough data";
-    $("performance-error").textContent = enough ? `${fmt(performance.average_percentage_error)}%` : "Not enough data";
+    $("performance-error").textContent = enough ? `${fmt(performance.mape)}%` : "Not enough data";
     $("performance-direction").textContent = enough ? `${fmt(performance.direction_accuracy)}%` : "Not enough data";
+    $("performance-rmse").textContent = enough ? fmt(performance.rmse) : "Not enough data";
+    $("performance-baseline").textContent = enough ? fmt(performance.baseline_mae) : "Not enough data";
+    $("performance-verdict").textContent = enough ? (performance.model_beats_baseline ? "Beats baseline" : "Does not beat baseline") : "Real-market accuracy unavailable";
   }
 
   async function loadDetail(sym, quote = null) {
@@ -365,7 +368,7 @@
             <td class="mt-name">${entry.name || ""}</td>
             <td class="mt-price">${entry.found ? fmt(entry.actual) : "—"}</td>
             <td class="${cls}">${entry.found && pct !== null ? arrow(pct) + " " + fmt(entry.predicted) : "—"}</td>
-            <td class="mt-model">${entry.model_type || ""}</td>
+            <td class="mt-model">${entry.model_type ? `${entry.model_type} · ${entry.data_source || "demo"}` : ""}</td>
             <td class="mt-action">${already ? "✓" : '<button class="mt-add">+ add</button>'}</td>
           </tr>`;
         }).join("");

@@ -58,6 +58,7 @@ def get_quote(symbol: str) -> dict:
         "actual": recent[-1],
         "predicted": result["predicted_price"],
         "model_type": result["model_type"],
+        "data_source": model_obj.source or "demo",
         "market_open": is_open,
         "prediction_label": "Next tick forecast" if is_open else "Forecast for next session open",
     }
