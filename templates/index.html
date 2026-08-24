@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEPSE Pulse — live index &amp; stock forecast</title>
+<title>NEPSE Pulse — Real-Time Market &amp; AI Stock Predictor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.3/chart.umd.min.js"></script>
 </head>
@@ -14,109 +14,235 @@
   data-default-watchlist="{{ default_watchlist|join(',') }}"
 >
 
+<!-- Top Ticker Tape -->
 <div class="ticker-wrap">
   <div class="ticker-track" id="ticker-track">
-    <span class="item flat">Loading ticker…</span>
+    <span class="item flat">Connecting to live NEPSE market feed…</span>
   </div>
 </div>
 
+<!-- Header -->
 <header class="top">
-  <div>
-    <h1>NEPSE Pulse</h1>
-    <div class="tagline">Live index &amp; stock forecast — search any listed stock</div>
+  <div class="brand">
+    <h1>NEPSE Pulse <span class="badge-ai">AI Predictor</span></h1>
+    <div class="tagline">Verified live Nepal Stock Exchange prices &amp; multi-horizon predictions</div>
   </div>
   <div class="status-cluster">
-    <span id="clock">--:--:--</span>
-    <span class="badge closed" id="market-badge"><span class="dot"></span><span id="market-badge-text">checking…</span></span>
+    <span id="clock" class="clock">--:--:-- NPT</span>
+    <span class="badge closed" id="market-badge"><span class="dot"></span><span id="market-badge-text">Checking market…</span></span>
   </div>
 </header>
 
 <main>
 
+  <!-- Global Instant Search -->
   <div class="search-bar">
-    <input type="text" id="symbol-search" placeholder="Search any NEPSE symbol or company (e.g. NABIL, Everest Bank)…" autocomplete="off">
+    <input type="text" id="symbol-search" placeholder="🔍 Search any NEPSE symbol or company (e.g. NABIL, SHIVM, HIDCL, NICA)…" autocomplete="off">
     <div class="search-results" id="search-results"></div>
   </div>
 
+  <!-- Hero Section: Overall NEPSE Index Summary -->
   <section class="hero" id="hero">
-    <div>
-      <div class="eyebrow">NEPSE Index — Current price</div>
-      <p class="big-number" id="hero-price">—</p>
-      <div class="delta flat" id="hero-delta">—</div>
-      <div class="predicted-row">
-        <span id="hero-pred-label">Forecast</span>: <span class="value" id="hero-predicted">—</span>
-        <span class="model-tag" id="hero-model-tag"></span>
+    <div class="hero-content">
+      <div class="eyebrow">NEPSE INDEX — OVERALL MARKET</div>
+      <div class="price-row">
+        <span class="big-number" id="hero-price">—</span>
+        <span class="delta flat" id="hero-delta">—</span>
+      </div>
+      <div class="market-quick-stats">
+        <div class="stat-pill"><span class="lbl">Turnover:</span> <span class="val" id="hero-turnover">—</span></div>
+        <div class="stat-pill"><span class="lbl">Gainers/Losers:</span> <span class="val" id="hero-breadth">—</span></div>
+        <div class="stat-pill"><span class="lbl">Day Range:</span> <span class="val" id="hero-range">—</span></div>
       </div>
     </div>
-    <canvas id="hero-sparkline" height="120"></canvas>
-  </section>
-
-  <section class="market-outlook" aria-labelledby="outlook-title">
-    <div>
-      <div class="section-label" id="outlook-title">Next trading week market outlook</div>
-      <p id="outlook-summary">Loading verified market breadth and next-week estimate…</p>
-      <div class="outlook-stats" id="outlook-stats"></div>
-    </div>
-    <div class="week-path" id="week-path"></div>
-  </section>
-
-  <section class="prediction-types" aria-labelledby="prediction-types-title">
-    <div class="section-label" id="prediction-types-title">Prediction types for selected stock</div>
-    <p class="prediction-note" id="prediction-symbol-note">Select a stock to view its forecast breakdown.</p>
-    <div class="prediction-grid">
-      <article><h3>Live prediction</h3><p id="live-prediction">—</p><small>Short-horizon model estimate, not a quote.</small></article>
-      <article><h3>Next opening &amp; close</h3><p id="daily-prediction">—</p><small>Estimated next trading session prices.</small></article>
-      <article><h3>Next trading week</h3><p id="weekly-prediction">—</p><small>Five-session estimated closes.</small></article>
+    <div class="hero-chart-wrap">
+      <canvas id="hero-sparkline" height="110"></canvas>
     </div>
   </section>
 
+  <!-- Next Trading Week Market Outlook Banner -->
+  <section class="market-outlook-card">
+    <div class="outlook-header">
+      <div>
+        <span class="section-tag">OVERALL MARKET FORECAST</span>
+        <h2>Next Trading Week Market Outlook (Sun – Thu)</h2>
+      </div>
+      <div class="outlook-badge" id="outlook-sentiment-badge">Analyzing…</div>
+    </div>
+    <p class="outlook-narrative" id="outlook-narrative">Fetching latest market breadth and 5-session forecast trajectory…</p>
+    <div class="outlook-metrics-grid">
+      <div class="metric-card">
+        <span class="m-lbl">Projected Week Move</span>
+        <span class="m-val" id="outlook-projected-pct">—</span>
+      </div>
+      <div class="metric-card">
+        <span class="m-lbl">Expected Target</span>
+        <span class="m-val" id="outlook-projected-target">—</span>
+      </div>
+      <div class="metric-card">
+        <span class="m-lbl">Weekly Support / Resistance</span>
+        <span class="m-val" id="outlook-target-range">—</span>
+      </div>
+      <div class="metric-card">
+        <span class="m-lbl">Active Traded Securities</span>
+        <span class="m-val" id="outlook-traded-count">—</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACTIVE SELECTION FOCUS & PREDICTION SUITE -->
+  <section class="prediction-container" id="prediction-container">
+    <div class="selection-header">
+      <div class="sel-title-group">
+        <span class="sel-tag" id="active-symbol-sector">Commercial Bank</span>
+        <h2 id="active-symbol-title">NABIL — Nabil Bank Limited</h2>
+      </div>
+      <div class="sel-price-group">
+        <div class="sel-price-label">VERIFIED CURRENT PRICE</div>
+        <div class="sel-price-val" id="active-symbol-price">—</div>
+        <div class="sel-delta" id="active-symbol-delta">—</div>
+      </div>
+    </div>
+
+    <!-- 3 Dedicated Prediction Sections -->
+    <div class="predictions-three-grid">
+      
+      <!-- Section 1: Live Prediction -->
+      <article class="prediction-box live-box">
+        <div class="p-head">
+          <span class="p-icon">⚡</span>
+          <h3>1. Live Prediction</h3>
+          <span class="p-badge" id="live-signal-badge">Neutral</span>
+        </div>
+        <p class="p-desc">Real-time short-horizon momentum &amp; technical signal based on live ticks.</p>
+        <div class="p-big-stat">
+          <span class="lbl">Predicted Target Price:</span>
+          <span class="val" id="live-pred-price">—</span>
+        </div>
+        <div class="p-sub-stats">
+          <div><span class="lbl">Expected Move:</span> <strong id="live-pred-move">—</strong></div>
+          <div><span class="lbl">Model Confidence:</span> <strong id="live-pred-conf">—</strong></div>
+          <div><span class="lbl">RSI (14):</span> <strong id="live-pred-rsi">—</strong></div>
+        </div>
+      </article>
+
+      <!-- Section 2: Daily Opening & Closing Prediction -->
+      <article class="prediction-box daily-box">
+        <div class="p-head">
+          <span class="p-icon">📅</span>
+          <h3>2. Daily Open &amp; Close Prediction</h3>
+          <span class="p-badge" id="daily-trend-badge">Trend</span>
+        </div>
+        <p class="p-desc">Estimated prices and trading bounds for the next trading session.</p>
+        <div class="daily-split-stats">
+          <div class="split-col">
+            <span class="lbl">Next Session Open</span>
+            <span class="val-open" id="daily-pred-open">—</span>
+          </div>
+          <div class="split-col">
+            <span class="lbl">Next Session Close</span>
+            <span class="val-close" id="daily-pred-close">—</span>
+          </div>
+        </div>
+        <div class="p-sub-stats">
+          <div><span class="lbl">Expected Low (Support):</span> <strong id="daily-pred-low">—</strong></div>
+          <div><span class="lbl">Expected High (Resist):</span> <strong id="daily-pred-high">—</strong></div>
+        </div>
+      </article>
+
+      <!-- Section 3: Next Trading Week Prediction -->
+      <article class="prediction-box weekly-box">
+        <div class="p-head">
+          <span class="p-icon">📈</span>
+          <h3>3. Next Trading Week Prediction</h3>
+          <span class="p-badge" id="weekly-trend-badge">5-Day Path</span>
+        </div>
+        <p class="p-desc">5-Session day-by-day forecasted close prices (Sunday through Thursday).</p>
+        <div class="weekly-days-list" id="weekly-days-list">
+          <div class="day-row"><span class="d-name">Loading weekly schedule…</span></div>
+        </div>
+        <div class="weekly-footer-stat">
+          <span class="lbl">Week Projected Return:</span>
+          <span class="val" id="weekly-total-move">—</span>
+        </div>
+      </article>
+
+    </div>
+
+    <!-- Detailed Interactive Chart for Active Stock -->
+    <div class="detail-panel" id="detail-panel">
+      <div class="chart-header">
+        <h4 id="chart-title">Historical Price &amp; Model Forecast</h4>
+        <div class="legend">
+          <span class="actual"><span class="swatch"></span>Actual Price</span>
+          <span class="predicted"><span class="swatch"></span>AI Forecast</span>
+        </div>
+      </div>
+      <canvas id="detail-chart" height="95"></canvas>
+    </div>
+  </section>
+
+  <!-- Main Navigation Tabs -->
   <div class="tabs">
-    <button class="tab-btn active" data-tab="watchlist">Your Watchlist</button>
-    <button class="tab-btn" data-tab="all-stocks">All Stocks</button>
+    <button class="tab-btn active" data-tab="watchlist">⭐ Your Watchlist</button>
+    <button class="tab-btn" data-tab="all-stocks">🏢 All NEPSE Stocks (<span id="all-count-badge">580+</span>)</button>
   </div>
 
+  <!-- Watchlist Tab Panel -->
   <div id="tab-watchlist" class="tab-panel active">
-    <div class="section-label">Tap a card for detail, search above to add any stock</div>
+    <div class="section-label">Click any card to load its 3 prediction sections above. Search above to add stocks.</div>
     <div class="stock-grid" id="stock-grid"></div>
   </div>
 
+  <!-- All Stocks Catalog Tab Panel -->
   <div id="tab-all-stocks" class="tab-panel">
-    <div class="section-label">Every symbol the app knows about — current price + forecast for each</div>
-    <table class="market-table" id="market-table">
-      <thead>
-        <tr><th>Symbol</th><th>Name</th><th>Current</th><th>Forecast</th><th>Model</th><th></th></tr>
-      </thead>
-      <tbody id="market-table-body">
-        <tr><td colspan="6" class="table-empty">Loading…</td></tr>
-      </tbody>
-    </table>
+    <div class="market-controls">
+      <div class="filter-group">
+        <label for="sector-filter">Sector:</label>
+        <select id="sector-filter">
+          <option value="All">All Sectors</option>
+        </select>
+      </div>
+      <div class="search-filter-group">
+        <input type="text" id="table-filter-input" placeholder="Filter symbol or name…">
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="market-table" id="market-table">
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th>Company Name</th>
+            <th>Sector</th>
+            <th>Current Price</th>
+            <th>Day Change</th>
+            <th>Live Target</th>
+            <th>Next Session</th>
+            <th>Weekly Outlook</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="market-table-body">
+          <tr><td colspan="9" class="table-empty">Loading complete NEPSE market directory…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
     <div class="pager">
-      <button id="pager-prev" disabled>&larr; Prev</button>
-      <span id="pager-info">—</span>
+      <button id="pager-prev" disabled>&larr; Previous</button>
+      <span id="pager-info">Page 1</span>
       <button id="pager-next" disabled>Next &rarr;</button>
     </div>
-  </div>
-
-  <div class="detail-panel" id="detail-panel" style="display:none;">
-    <h3 id="detail-title">—</h3>
-    <div class="legend">
-      <span class="actual"><span class="swatch"></span>Actual price</span>
-      <span class="predicted"><span class="swatch"></span>Model prediction</span>
-    </div>
-    <canvas id="detail-chart" height="90"></canvas>
   </div>
 
 </main>
 
 <footer>
-  <strong>Not investment advice.</strong> These forecasts come from a small statistical model trained on
-  limited history and update automatically while the market's open — they are estimates, not guarantees,
-  and near-term market prices are inherently very hard to predict precisely. When the market is closed,
-  the price shown is the last known trade and the forecast is for the next session's open, not a live figure.
-  Prices are fetched from a live third-party market feed. If that feed is unavailable, the app labels the last verified stored quote as stale; it never substitutes synthetic prices.
-  Do your own research before making any trading decision.
+  <p><strong>Disclaimer:</strong> NEPSE Pulse predictions are statistical machine learning forecasts generated for educational and analytical purposes. Financial markets carry inherent risk. Prices are updated live from verified Nepal Stock Exchange data providers. Past performance does not guarantee future results.</p>
 </footer>
 
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>
+

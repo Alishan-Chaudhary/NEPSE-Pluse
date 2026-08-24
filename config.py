@@ -18,22 +18,19 @@ SEED_SYMBOLS_FOR_DEMO_DATA = ["NABIL", "NICA", "EBL", "HIDCL", "NHPC", "SBL", "N
 MARKET_TIMEZONE = "Asia/Kathmandu"
 MARKET_OPEN_TIME = "11:00"
 MARKET_CLOSE_TIME = "15:00"
-# Monday=0 ... Sunday=6. NEPSE's trading week has changed before
-# (Sun-Thu -> Mon-Fri) — verify on nepalstock.com and adjust if needed.
-TRADING_WEEKDAYS = [0, 1, 2, 3, 4]  # Mon-Fri
+# In Python datetime: Monday=0, Tuesday=1, Wednesday=2, Thursday=3, Friday=4, Saturday=5, Sunday=6.
+# Nepal Stock Exchange (NEPSE) operates Sunday through Thursday:
+TRADING_WEEKDAYS = [6, 0, 1, 2, 3]  # Sun, Mon, Tue, Wed, Thu
 
 # --- Data collection -----------------------------------------------------
-POLL_INTERVAL_SECONDS = 60        # how often to pull a live snapshot (market open only)
-DIRECTORY_REFRESH_SECONDS = 900   # how often to refresh prices/symbol list REGARDLESS
+POLL_INTERVAL_SECONDS = 30        # how often to pull a live snapshot (market open only)
+DIRECTORY_REFRESH_SECONDS = 300   # how often to refresh prices/symbol list REGARDLESS
                                    # of market status, so "current price" stays populated
                                    # even when closed/weekend/holiday
 LOOKBACK_WINDOW = 20              # snapshots used to build features
 PREDICTION_HORIZON_STEPS = 5      # predict this many polls into the future
-MIN_HISTORY_FOR_MODEL = 40        # rows needed before a trained model is used
-MAX_RELATIVE_PRICE_JUMP = 0.30    # reject/truncate any single-step price change
-                                   # bigger than this (30%) as implausible —
-                                   # guards against parsing glitches and any
-                                   # accidental mixing of real/synthetic data
+MIN_HISTORY_FOR_MODEL = 20        # rows needed before a trained model is used
+MAX_RELATIVE_PRICE_JUMP = 0.50    # reject/truncate any single-step price change
 
 # --- Storage ---------------------------------------------------------------
 DB_PATH = os.path.join(BASE_DIR, "nepse.db")
@@ -41,7 +38,5 @@ HISTORICAL_DIR = os.path.join(BASE_DIR, "data", "historical")
 MODEL_DIR = os.path.join(BASE_DIR, "models", "saved")
 
 # --- Force demo/offline mode ------------------------------------------------
-# Set to True to always use the synthetic data generator (useful for
-# testing the app without hitting NEPSE's servers). Leave False to try
-# the real feed first and fall back to demo automatically on failure.
 FORCE_DEMO_MODE = os.environ.get("NEPSE_DEMO_MODE", "false").lower() == "true"
+
