@@ -13,7 +13,7 @@ something sensible to return, clearly labeled as such.
 import os
 import joblib
 import numpy as np
-from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.ensemble import ExtraTreesRegressor
 from sklearn.metrics import mean_absolute_error
 
 import config
@@ -32,8 +32,12 @@ class SymbolModel:
     def _try_load(self):
         if os.path.exists(self._path):
             try:
-                self.model = joblib.load(self._path)
-                self.trained = True
+                payload = joblib.load(self._path)
+                # Older files used six features. Reject them safely so a model
+                # is never asked to predict with a mismatched feature vector.
+                if isinstance(payload, dict) and payload.get("feature_count") == len(features.FEATURE_NAMES):
+                    self.model = payload["model"]
+                    self.trained = True
             except Exception:
                 self.trained = False
 
@@ -49,8 +53,12 @@ class SymbolModel:
         X_train, X_test = X[:split], X[split:]
         y_train, y_test = y[:split], y[split:]
 
-        model = GradientBoostingRegressor(
-            n_estimators=150, max_depth=3, learning_rate=0.05, random_state=42
+        # Extra Trees handles non-linear technical features well, is resistant
+        # to noisy daily returns, and requires no scaling. Data remains split
+        # chronologically, never randomly shuffled into the future.
+        model = ExtraTreesRegressor(
+            n_estimators=400, min_samples_leaf=2, max_features=0.85,
+            random_state=42, n_jobs=-1,
         )
         model.fit(X_train, y_train)
 
@@ -60,7 +68,7 @@ class SymbolModel:
             mae = float(mean_absolute_error(y_test, preds))
 
         os.makedirs(config.MODEL_DIR, exist_ok=True)
-        joblib.dump(model, self._path)
+        joblib.dump({"model": model, "feature_count": len(features.FEATURE_NAMES), "rows": len(X)}, self._path)
         self.model = model
         self.trained = True
 

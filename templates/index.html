@@ -51,6 +51,25 @@
     <canvas id="hero-sparkline" height="120"></canvas>
   </section>
 
+  <section class="market-outlook" aria-labelledby="outlook-title">
+    <div>
+      <div class="section-label" id="outlook-title">Next trading week market outlook</div>
+      <p id="outlook-summary">Loading verified market breadth and next-week estimate…</p>
+      <div class="outlook-stats" id="outlook-stats"></div>
+    </div>
+    <div class="week-path" id="week-path"></div>
+  </section>
+
+  <section class="prediction-types" aria-labelledby="prediction-types-title">
+    <div class="section-label" id="prediction-types-title">Prediction types for selected stock</div>
+    <p class="prediction-note" id="prediction-symbol-note">Select a stock to view its forecast breakdown.</p>
+    <div class="prediction-grid">
+      <article><h3>Live prediction</h3><p id="live-prediction">—</p><small>Short-horizon model estimate, not a quote.</small></article>
+      <article><h3>Next opening &amp; close</h3><p id="daily-prediction">—</p><small>Estimated next trading session prices.</small></article>
+      <article><h3>Next trading week</h3><p id="weekly-prediction">—</p><small>Five-session estimated closes.</small></article>
+    </div>
+  </section>
+
   <div class="tabs">
     <button class="tab-btn active" data-tab="watchlist">Your Watchlist</button>
     <button class="tab-btn" data-tab="all-stocks">All Stocks</button>
@@ -94,7 +113,7 @@
   limited history and update automatically while the market's open — they are estimates, not guarantees,
   and near-term market prices are inherently very hard to predict precisely. When the market is closed,
   the price shown is the last known trade and the forecast is for the next session's open, not a live figure.
-  Data source falls back to a synthetic feed automatically if the live NEPSE connection is unavailable.
+  Prices are fetched from a live third-party market feed. If that feed is unavailable, the app labels the last verified stored quote as stale; it never substitutes synthetic prices.
   Do your own research before making any trading decision.
 </footer>
 

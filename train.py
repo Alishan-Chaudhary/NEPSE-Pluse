@@ -3,6 +3,7 @@ Trains models. Three ways to run it:
 
   python train.py                 trains the seed/demo set
   python train.py NABIL NICA      trains only the symbols you list
+  python history_sync.py          downloads up to five years of daily history
   python train.py --all           trains EVERY symbol currently known to
                                    the app (the symbol directory, built
                                    from live/demo market data) — this can

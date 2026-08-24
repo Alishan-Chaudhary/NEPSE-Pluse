@@ -85,7 +85,7 @@ def insert_snapshot_if_plausible(symbol: str, price: float, source: str, ts: str
 def get_recent_prices(symbol: str, limit: int) -> list[float]:
     with get_conn() as conn:
         rows = conn.execute(
-            "SELECT price FROM snapshots WHERE symbol = ? ORDER BY ts DESC LIMIT ?",
+            "SELECT price FROM snapshots WHERE symbol = ? AND source != 'demo' ORDER BY ts DESC LIMIT ?",
             (symbol, limit),
         ).fetchall()
     return [r["price"] for r in reversed(rows)]  # oldest -> newest
@@ -94,7 +94,7 @@ def get_recent_prices(symbol: str, limit: int) -> list[float]:
 def get_history(symbol: str, limit: int = 200) -> list[dict]:
     with get_conn() as conn:
         rows = conn.execute(
-            "SELECT price, ts FROM snapshots WHERE symbol = ? ORDER BY ts DESC LIMIT ?",
+            "SELECT price, ts FROM snapshots WHERE symbol = ? AND source != 'demo' ORDER BY ts DESC LIMIT ?",
             (symbol, limit),
         ).fetchall()
     return [{"price": r["price"], "ts": r["ts"]} for r in reversed(rows)]

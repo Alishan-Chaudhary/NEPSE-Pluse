@@ -181,6 +181,26 @@
     $("hero-pred-label").textContent = entry.prediction_label || "Forecast";
   }
 
+  function renderPredictionTypes(sym, entry) {
+    if (!entry || !entry.found || !entry.predictions) return;
+    const p = entry.predictions;
+    $("prediction-symbol-note").textContent = `${sym}: ${entry.is_live ? "live verified price" : "last verified price (stale)"}${entry.as_of ? ` · as of ${new Date(entry.as_of).toLocaleString()}` : ""}`;
+    $("live-prediction").textContent = fmt(p.live);
+    $("daily-prediction").textContent = `Open ${fmt(p.daily.next_open)} · Close ${fmt(p.daily.next_close)}`;
+    $("weekly-prediction").textContent = p.week.map((x) => `${x.date.slice(5)} ${fmt(x.predicted_close)}`).join(" · ");
+  }
+
+  async function refreshMarketOutlook() {
+    try {
+      const res = await fetch("/api/market-outlook");
+      const data = await res.json();
+      if (!data.available) { $("outlook-summary").textContent = data.message || "Outlook unavailable."; return; }
+      $("outlook-summary").textContent = `NEPSE model outlook: ${data.outlook} (${data.estimated_change_pct >= 0 ? "+" : ""}${data.estimated_change_pct}% over five sessions).`;
+      $("outlook-stats").innerHTML = [`Listed ${data.listed_companies ?? "—"}`, `Traded ${data.traded_companies ?? "—"}`, `Gainers ${data.gainers ?? "—"}`, `Losers ${data.losers ?? "—"}`].map((x) => `<span>${x}</span>`).join("");
+      $("week-path").innerHTML = (data.next_week || []).map((x) => `<span>${x.date.slice(5)}: ${fmt(x.predicted_close)}</span>`).join("");
+    } catch (e) { console.error("outlook fetch failed", e); }
+  }
+
   // ---------- Stock grid ----------
   function renderGrid(data) {
     const grid = $("stock-grid");
@@ -234,6 +254,7 @@
       renderTicker(data);
       renderHero(data);
       renderGrid(data);
+      renderPredictionTypes(activeSymbol || INDEX_SYMBOL, data[activeSymbol || INDEX_SYMBOL]);
 
       unique.forEach((sym) => { if (data[sym] && data[sym].found) lastPrices[sym] = data[sym].actual; });
 
@@ -370,7 +391,9 @@
   // ---------- Boot ----------
   refreshStatus();
   refreshQuotes();
+  refreshMarketOutlook();
   initHeroSparkline();
   setInterval(refreshStatus, STATUS_POLL_MS);
   setInterval(refreshQuotes, QUOTES_POLL_MS);
+  setInterval(refreshMarketOutlook, 60000);
 })();

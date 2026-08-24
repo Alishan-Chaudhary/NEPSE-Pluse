@@ -34,6 +34,9 @@ def api_status():
 
 @app.route("/api/symbols")
 def api_symbols():
+    # Populate all listed securities before searching, rather than exposing
+    # only whichever symbols happened to be requested earlier.
+    quotes.refresh_symbol_directory()
     q = request.args.get("q", "").strip()
     results = database.search_symbol_directory(q, limit=20)
     # Always let the index itself be found by name/partial match
@@ -58,8 +61,9 @@ def api_quote(symbol):
 def api_quotes_bulk():
     raw = request.args.get("symbols", "")
     symbols = [s.strip().upper() for s in raw.split(",") if s.strip()]
-    symbols = [s for s in symbols if _SYMBOL_RE.match(s)][:30]
-    out = {s: quotes.get_quote(s) for s in symbols}
+    symbols = [s for s in symbols if _SYMBOL_RE.match(s)][:100]
+    snapshot = quotes.refresh_live_market()
+    out = {s: quotes.get_quote(s, snapshot=snapshot) for s in symbols}
     return jsonify({"data": out})
 
 
@@ -75,12 +79,14 @@ def api_market():
     except ValueError:
         return jsonify({"error": "page and page_size must be integers"}), 400
 
+    quotes.refresh_symbol_directory()
+    snapshot = quotes.refresh_live_market()
     total = database.count_symbol_directory()
     rows = database.list_symbol_directory(offset=(page - 1) * page_size, limit=page_size)
 
     data = {}
     for row in rows:
-        q = quotes.get_quote(row["symbol"])
+        q = quotes.get_quote(row["symbol"], snapshot=snapshot)
         q["name"] = row.get("name") or ("NEPSE Index (overall market)" if row["symbol"] == config.INDEX_SYMBOL else None)
         data[row["symbol"]] = q
 
@@ -91,6 +97,25 @@ def api_market():
         "total": total,
         "total_pages": max((total + page_size - 1) // page_size, 1),
     })
+
+
+@app.route("/api/predictions/<symbol>")
+def api_predictions(symbol):
+    symbol = symbol.upper()
+    if not _SYMBOL_RE.match(symbol):
+        return jsonify({"error": "invalid symbol"}), 400
+    snapshot = quotes.refresh_live_market()
+    data = quotes.get_quote(symbol, snapshot=snapshot)
+    if not data.get("found"):
+        return jsonify(data), 404
+    return jsonify({"symbol": symbol, "actual": data["actual"], "as_of": data.get("as_of"),
+                    "is_live": data["is_live"], "model_type": data["model_type"],
+                    "predictions": data["predictions"]})
+
+
+@app.route("/api/market-outlook")
+def api_market_outlook():
+    return jsonify(quotes.market_outlook())
 
 
 @app.route("/api/history/<symbol>")

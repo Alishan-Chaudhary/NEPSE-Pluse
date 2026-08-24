@@ -223,6 +223,25 @@ main {
 .hero .predicted-row .value { color: var(--marigold); font-weight: 600; }
 .hero canvas { max-height: 220px; }
 
+/* ---------- Outlook and forecast types ---------- */
+.market-outlook, .prediction-types {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.25rem;
+  margin: 0 0 1.5rem;
+}
+.market-outlook { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.5rem; }
+.market-outlook p { margin: .2rem 0 .9rem; font-size: 1rem; }
+.outlook-stats, .week-path { display: flex; flex-wrap: wrap; gap: .5rem; }
+.outlook-stats span, .week-path span { background: var(--panel-raised); border-radius: 6px; padding: .4rem .55rem; color: var(--text-muted); font-family: var(--font-mono); font-size: .75rem; }
+.prediction-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
+.prediction-grid article { background: var(--panel-raised); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+.prediction-grid h3 { font-family: var(--font-mono); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--marigold); margin: 0; }
+.prediction-grid p { font-family: var(--font-display); margin: .7rem 0 .35rem; font-size: 1.1rem; }
+.prediction-grid small, .prediction-note { color: var(--text-muted); }
+@media (max-width: 720px) { .market-outlook, .prediction-grid { grid-template-columns: 1fr; } }
+
 /* ---------- Stock grid ---------- */
 .section-label {
   font-family: var(--font-mono);

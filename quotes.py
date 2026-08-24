@@ -1,17 +1,6 @@
-"""
-The core "give me a quote" function used by the API routes. Deliberately
-decoupled from whether the market happens to be open right now: it
-always returns the latest known price plus a forecast, computed fresh
-from whatever history exists. Only the *label* on the forecast changes
-depending on market status.
-
-Note: this does NOT write prediction rows to the database (that's the
-scheduler's job, on its own cadence) — otherwise every 20-second
-frontend poll would add another prediction row while "actual" price
-history only grows once a minute, and the predicted series in the chart
-would drown out the actual one.
-"""
-from datetime import datetime, timezone
+"""Quote and prediction responses. Live values always come from the current
+provider snapshot; the database is only a labelled stale fallback."""
+from datetime import datetime, timedelta, timezone
 
 import config
 import database
@@ -22,42 +11,105 @@ from nepse_client import get_client
 _client = get_client(force_demo=config.FORCE_DEMO_MODE)
 
 
-def _now_iso() -> str:
+def _now_iso():
     return datetime.now(timezone.utc).isoformat()
 
 
-def get_quote(symbol: str) -> dict:
-    recent = database.get_recent_prices(symbol, limit=max(config.LOOKBACK_WINDOW * 3, 60))
+def refresh_live_market():
+    """Fetch once and persist the verified snapshot for all route consumers."""
+    snapshot = _client.get_full_market_snapshot()
+    if not snapshot:
+        return None
+    timestamp = snapshot.get("_timestamp", _now_iso())
+    names = snapshot.get("_names", {})
+    prices = {symbol: price for symbol, price in snapshot.items() if not symbol.startswith("_")}
+    database.upsert_symbol_directory(names, timestamp)
+    for symbol, price in prices.items():
+        database.insert_snapshot_if_plausible(symbol, price, "live", timestamp)
+    return snapshot
 
-    if not recent:
-        # Never seen this symbol before — try one immediate live pull so a
-        # fresh search still shows something instead of a dead end.
-        snapshot = _client.get_full_market_snapshot()
-        if snapshot:
-            names = snapshot.get("_names", {})
-            symbol_prices = {k: v for k, v in snapshot.items() if not k.startswith("_")}
-            ts = snapshot.get("_timestamp", _now_iso())
-            source = snapshot.get("_source", "unknown")
-            database.upsert_symbol_directory({s: names.get(s) for s in symbol_prices}, ts)
-            for s, price in symbol_prices.items():
-                database.insert_snapshot_if_plausible(s, price, source, ts)
-            recent = database.get_recent_prices(symbol, limit=max(config.LOOKBACK_WINDOW * 3, 60))
 
-    if not recent:
-        return {"symbol": symbol, "found": False}
+def refresh_symbol_directory():
+    directory = _client.get_symbol_directory()
+    if directory:
+        database.upsert_symbol_directory(directory, _now_iso())
+    return directory
+
+
+def _forecast_series(recent, model_obj):
+    """Five-session recursive estimate. It is intentionally an estimate, not a
+    fabricated set of future prices; each value uses the prior estimate."""
+    series, working = [], list(recent)
+    for _ in range(5):
+        value = model_obj.predict_next_price(working)["predicted_price"]
+        series.append(value)
+        working.append(value)
+    start = market_hours.now_nepal().date()
+    dates = []
+    while len(dates) < 5:
+        start += timedelta(days=1)
+        if start.weekday() in config.TRADING_WEEKDAYS:
+            dates.append(start.isoformat())
+    return [{"date": date, "predicted_close": price} for date, price in zip(dates, series)]
+
+
+def get_quote(symbol: str, snapshot=None) -> dict:
+    snapshot = snapshot if snapshot is not None else refresh_live_market()
+    is_live = bool(snapshot and symbol in snapshot)
+    latest_price = snapshot.get(symbol) if is_live else None
+    latest_ts = snapshot.get("_timestamp") if snapshot else None
+
+    if latest_price is None:
+        recent = database.get_recent_prices(symbol, limit=max(config.LOOKBACK_WINDOW * 3, 60))
+        if not recent:
+            return {"symbol": symbol, "found": False, "source": "unavailable", "is_live": False}
+        latest_price = recent[-1]
+    else:
+        recent = database.get_recent_prices(symbol, limit=max(config.LOOKBACK_WINDOW * 3, 60))
+        if not recent or recent[-1] != latest_price:
+            recent = (recent + [latest_price])[-max(config.LOOKBACK_WINDOW * 3, 60):]
 
     model_obj = model_registry.get_or_create(symbol)
     model_registry.ensure_trained(model_obj, symbol)
-    result = model_obj.predict_next_price(recent)
-
-    is_open = market_hours.is_market_open()
-
+    live_forecast = model_obj.predict_next_price(recent)
+    week = _forecast_series(recent, model_obj)
+    # Opening is a conservative overnight estimate; closing is the next-session
+    # model estimate. These must not be represented as live prices.
+    daily = {
+        "next_open": round(latest_price + (live_forecast["predicted_price"] - latest_price) * 0.35, 2),
+        "next_close": live_forecast["predicted_price"],
+    }
     return {
         "symbol": symbol,
         "found": True,
-        "actual": recent[-1],
-        "predicted": result["predicted_price"],
-        "model_type": result["model_type"],
-        "market_open": is_open,
-        "prediction_label": "Next tick forecast" if is_open else "Forecast for next session open",
+        "actual": latest_price,
+        "as_of": latest_ts,
+        "source": snapshot.get("_source") if is_live else "last verified database quote (stale)",
+        "is_live": is_live,
+        "predicted": live_forecast["predicted_price"],
+        "model_type": live_forecast["model_type"],
+        "market_open": market_hours.is_market_open(),
+        "prediction_label": "Live short-horizon estimate" if market_hours.is_market_open() else "Next session estimate",
+        "predictions": {"live": live_forecast["predicted_price"], "daily": daily, "week": week},
+    }
+
+
+def market_outlook(snapshot=None):
+    snapshot = snapshot if snapshot is not None else refresh_live_market()
+    if not snapshot:
+        return {"available": False, "message": "Live market feed is temporarily unavailable."}
+    meta = snapshot.get("_market", {})
+    index_quote = get_quote(config.INDEX_SYMBOL, snapshot)
+    week = index_quote.get("predictions", {}).get("week", [])
+    change = ((week[-1]["predicted_close"] / index_quote["actual"] - 1) * 100) if week else 0
+    direction = "positive" if change > 0.1 else "negative" if change < -0.1 else "sideways"
+    return {
+        "available": True,
+        "as_of": snapshot.get("_timestamp"),
+        "source": snapshot.get("_source"),
+        "listed_companies": meta.get("noOfListedCompanies"),
+        "traded_companies": meta.get("noOfTradedCompanies"),
+        "gainers": meta.get("noOfGainers"), "losers": meta.get("noOfLosers"), "unchanged": meta.get("noOfUnchanged"),
+        "turnover": meta.get("turnover"),
+        "next_week": week, "outlook": direction, "estimated_change_pct": round(change, 2),
     }

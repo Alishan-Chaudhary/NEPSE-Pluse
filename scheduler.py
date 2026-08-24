@@ -48,7 +48,7 @@ def _store_full_snapshot():
         return {}, None, None
 
     ts = snapshot.get("_timestamp", _now_iso())
-    source = snapshot.get("_source", "unknown")
+    source = "live" if snapshot.get("_is_live") else snapshot.get("_source", "unknown")
     names = snapshot.get("_names", {})
     raw_symbols = {k: v for k, v in snapshot.items() if not k.startswith("_")}
 
@@ -88,6 +88,11 @@ def _market_tick():
 
 
 def _directory_tick():
+    # The live feed has actively traded securities; the directory also keeps
+    # inactive listed symbols discoverable and visible in the All Stocks tab.
+    directory = _client.get_symbol_directory()
+    if directory:
+        database.upsert_symbol_directory(directory, _now_iso())
     symbols_data, ts, source = _store_full_snapshot()
     if not symbols_data:
         logger.warning("Directory refresh got no data this cycle.")
