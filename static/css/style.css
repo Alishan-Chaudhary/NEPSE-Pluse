@@ -306,19 +306,6 @@ main {
   margin-bottom: 2rem;
 }
 .detail-panel h3 { font-family: var(--font-display); margin-top: 0; }
-.detail-quote {
-  display: flex; gap: 2rem; margin: 0.75rem 0 1.25rem;
-  font-family: var(--font-mono);
-}
-.detail-quote div, .performance-grid div { display: flex; flex-direction: column; gap: 0.25rem; }
-.detail-quote span, .performance-grid span { color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
-.detail-quote strong { color: var(--marigold); font-size: 1.1rem; }
-.performance { border-top: 1px dashed var(--border); border-bottom: 1px dashed var(--border); padding: 1rem 0; margin-bottom: 1.25rem; }
-.performance-heading { color: var(--text); font-family: var(--font-display); font-size: 0.95rem; margin-bottom: 0.8rem; }
-.performance-heading span { color: var(--text-muted); font-family: var(--font-mono); font-size: 0.7rem; font-weight: 400; }
-.performance-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
-.performance-grid strong { font-family: var(--font-mono); font-size: 0.9rem; color: var(--text); }
-@media (max-width: 720px) { .performance-grid { grid-template-columns: repeat(2, 1fr); } }
 .detail-panel .legend {
   display: flex; gap: 1.25rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);
   margin-bottom: 0.75rem;

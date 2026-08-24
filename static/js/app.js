@@ -11,7 +11,6 @@
   let detailChart = null;
   let heroSparkline = null;
   let lastPrices = {};
-  let lastQuotes = {};
   let symbolNames = {}; // symbol -> display name, filled in from search results
 
   const $ = (id) => document.getElementById(id);
@@ -231,7 +230,6 @@
       const res = await fetch(`/api/quotes?symbols=${encodeURIComponent(unique.join(","))}`);
       const payload = await res.json();
       const data = payload.data || {};
-      lastQuotes = data;
 
       renderTicker(data);
       renderHero(data);
@@ -241,7 +239,7 @@
 
       if (activeSymbol) {
         $("detail-title").textContent = symbolNames[activeSymbol] ? `${activeSymbol} — ${symbolNames[activeSymbol]}` : activeSymbol;
-        loadDetail(activeSymbol, data[activeSymbol]);
+        loadDetail(activeSymbol);
       }
     } catch (e) {
       console.error("quotes fetch failed", e);
@@ -254,31 +252,13 @@
     document.querySelectorAll(".stock-card").forEach((c) => c.classList.toggle("active", c.dataset.symbol === sym));
     $("detail-panel").style.display = "block";
     $("detail-title").textContent = symbolNames[sym] ? `${sym} — ${symbolNames[sym]}` : sym;
-    loadDetail(sym, lastQuotes[sym]);
+    loadDetail(sym);
   }
 
-  function renderPerformance(performance) {
-    $("performance-source").textContent = performance.data_source === "live" ? "(live data only)" : "";
-    $("performance-count").textContent = performance.evaluated_predictions || 0;
-    const enough = performance.sufficient_data;
-    $("performance-mae").textContent = enough ? fmt(performance.mae) : "Not enough data";
-    $("performance-error").textContent = enough ? `${fmt(performance.average_percentage_error)}%` : "Not enough data";
-    $("performance-direction").textContent = enough ? `${fmt(performance.direction_accuracy)}%` : "Not enough data";
-  }
-
-  async function loadDetail(sym, quote = null) {
+  async function loadDetail(sym) {
     try {
-      const [historyRes, performanceRes] = await Promise.all([
-        fetch(`/api/history/${sym}`),
-        fetch(`/api/performance/${sym}`),
-      ]);
-      const payload = await historyRes.json();
-      const performance = await performanceRes.json();
-      if (quote && quote.found) {
-        $("detail-current").textContent = `Rs. ${fmt(quote.actual)}`;
-        $("detail-forecast").textContent = `Rs. ${fmt(quote.predicted)}`;
-      }
-      renderPerformance(performance);
+      const res = await fetch(`/api/history/${sym}`);
+      const payload = await res.json();
       const labels = payload.actual.map((p) => new Date(p.ts).toLocaleString());
       const actualSeries = payload.actual.map((p) => p.price);
       const predSeries = payload.predictions.map((p) => p.predicted_price);

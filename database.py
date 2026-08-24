@@ -125,59 +125,6 @@ def get_prediction_history(symbol: str, limit: int = 200) -> list[dict]:
     return [dict(r) for r in reversed(rows)]
 
 
-def get_prediction_performance(symbol: str, minimum_evaluations: int = 5) -> dict:
-    """Evaluate predictions against the first later live snapshot.
-
-    Only snapshots explicitly marked live are used so synthetic data can
-    never be presented as evidence of model accuracy.
-    """
-    with get_conn() as conn:
-        rows = conn.execute(
-            "SELECT p.based_on_price, p.predicted_price, s.price AS actual_price "
-            "FROM predictions p "
-            "JOIN snapshots base ON base.symbol = p.symbol "
-            "  AND base.ts = p.created_at AND base.source = 'live' "
-            "JOIN snapshots s ON s.id = ("
-            "  SELECT later.id FROM snapshots later "
-            "  WHERE later.symbol = p.symbol AND later.ts > p.created_at "
-            "    AND later.source = 'live' "
-            "  ORDER BY later.ts ASC, later.id ASC LIMIT 1"
-            ") "
-            "WHERE p.symbol = ? ORDER BY p.created_at ASC",
-            (symbol,),
-        ).fetchall()
-
-    evaluated = len(rows)
-    result = {
-        "symbol": symbol,
-        "evaluated_predictions": evaluated,
-        "data_source": "live",
-        "sufficient_data": evaluated >= minimum_evaluations,
-        "mae": None,
-        "average_percentage_error": None,
-        "direction_accuracy": None,
-    }
-    if not result["sufficient_data"]:
-        return result
-
-    absolute_errors = [abs(row["actual_price"] - row["predicted_price"]) for row in rows]
-    percentage_errors = [
-        abs(row["actual_price"] - row["predicted_price"]) / row["actual_price"] * 100
-        for row in rows if row["actual_price"]
-    ]
-    correct_directions = sum(
-        (row["predicted_price"] > row["based_on_price"]) == (row["actual_price"] > row["based_on_price"])
-        and (row["predicted_price"] < row["based_on_price"]) == (row["actual_price"] < row["based_on_price"])
-        for row in rows
-    )
-    result.update({
-        "mae": round(sum(absolute_errors) / evaluated, 4),
-        "average_percentage_error": round(sum(percentage_errors) / len(percentage_errors), 4),
-        "direction_accuracy": round(correct_directions / evaluated * 100, 2),
-    })
-    return result
-
-
 def upsert_symbol_directory(symbol_names: dict, ts: str):
     """symbol_names: {"NABIL": "Nabil Bank Limited", ...} (name may be missing/None)."""
     with get_conn() as conn:
