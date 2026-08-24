@@ -11,7 +11,11 @@
   let detailChart = null;
   let heroSparkline = null;
   let lastPrices = {};
+<<<<<<< HEAD
   let symbolMeta = {}; // symbol -> {name, sector}
+=======
+  let symbolNames = {}; // symbol -> display name, filled in from search results
+>>>>>>> parent of 4839bd4 (Add prediction performance metrics)
 
   const $ = (id) => document.getElementById(id);
 
@@ -363,20 +367,43 @@
         if (data[sym] && data[sym].found) lastPrices[sym] = data[sym].actual;
       });
 
+<<<<<<< HEAD
       if (activeSymbol && data[activeSymbol]) {
         loadActiveSymbolQuote(activeSymbol);
+=======
+      if (activeSymbol) {
+        $("detail-title").textContent = symbolNames[activeSymbol] ? `${activeSymbol} — ${symbolNames[activeSymbol]}` : activeSymbol;
+        loadDetail(activeSymbol);
+>>>>>>> parent of 4839bd4 (Add prediction performance metrics)
       }
     } catch (e) {
       console.error("quotes fetch failed", e);
     }
   }
 
+<<<<<<< HEAD
   // ---------- Detail Chart ----------
   async function loadDetailHistory(sym) {
     try {
       const res = await fetch(`/api/history/${encodeURIComponent(sym)}`);
       const payload = await res.json();
       const labels = payload.actual.map((p) => new Date(p.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+=======
+  // ---------- Detail panel ----------
+  function selectSymbol(sym) {
+    activeSymbol = sym;
+    document.querySelectorAll(".stock-card").forEach((c) => c.classList.toggle("active", c.dataset.symbol === sym));
+    $("detail-panel").style.display = "block";
+    $("detail-title").textContent = symbolNames[sym] ? `${sym} — ${symbolNames[sym]}` : sym;
+    loadDetail(sym);
+  }
+
+  async function loadDetail(sym) {
+    try {
+      const res = await fetch(`/api/history/${sym}`);
+      const payload = await res.json();
+      const labels = payload.actual.map((p) => new Date(p.ts).toLocaleString());
+>>>>>>> parent of 4839bd4 (Add prediction performance metrics)
       const actualSeries = payload.actual.map((p) => p.price);
       const predSeries = payload.predictions.map((p) => p.predicted_price);
       const padded = new Array(Math.max(actualSeries.length - predSeries.length, 0)).fill(null).concat(predSeries);

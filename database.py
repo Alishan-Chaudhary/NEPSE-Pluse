@@ -138,6 +138,7 @@ def get_prediction_history(symbol: str, limit: int = 200) -> list[dict]:
     return [dict(r) for r in reversed(rows)]
 
 
+<<<<<<< HEAD
 def upsert_symbol_directory(directory_items, ts: str):
     """directory_items can be a list of dicts [{'symbol', 'name', 'sector'}] or a dict {symbol: name}."""
     with get_conn() as conn:
@@ -167,6 +168,21 @@ def upsert_symbol_directory(directory_items, ts: str):
 
 
 def search_symbol_directory(query: str, sector: str = "", limit: int = 30) -> list[dict]:
+=======
+def upsert_symbol_directory(symbol_names: dict, ts: str):
+    """symbol_names: {"NABIL": "Nabil Bank Limited", ...} (name may be missing/None)."""
+    with get_conn() as conn:
+        for symbol, name in symbol_names.items():
+            conn.execute(
+                "INSERT INTO symbol_directory (symbol, name, last_seen) VALUES (?, ?, ?) "
+                "ON CONFLICT(symbol) DO UPDATE SET "
+                "name = COALESCE(excluded.name, symbol_directory.name), last_seen = excluded.last_seen",
+                (symbol, name, ts),
+            )
+
+
+def search_symbol_directory(query: str, limit: int = 20) -> list[dict]:
+>>>>>>> parent of 4839bd4 (Add prediction performance metrics)
     with get_conn() as conn:
         params = []
         conditions = []

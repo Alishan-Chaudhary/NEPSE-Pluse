@@ -196,6 +196,7 @@
 
   <!-- All Stocks Catalog Tab Panel -->
   <div id="tab-all-stocks" class="tab-panel">
+<<<<<<< HEAD
     <div class="market-controls">
       <div class="filter-group">
         <label for="sector-filter">Sector:</label>
@@ -233,6 +234,29 @@
       <button id="pager-prev" disabled>&larr; Previous</button>
       <span id="pager-info">Page 1</span>
       <button id="pager-next" disabled>Next &rarr;</button>
+=======
+    <div class="section-label">Every symbol the app knows about — current price + forecast for each</div>
+    <table class="market-table" id="market-table">
+      <thead>
+        <tr><th>Symbol</th><th>Name</th><th>Current</th><th>Forecast</th><th>Model</th><th></th></tr>
+      </thead>
+      <tbody id="market-table-body">
+        <tr><td colspan="6" class="table-empty">Loading…</td></tr>
+      </tbody>
+    </table>
+    <div class="pager">
+      <button id="pager-prev" disabled>&larr; Prev</button>
+      <span id="pager-info">—</span>
+      <button id="pager-next" disabled>Next &rarr;</button>
+    </div>
+  </div>
+
+  <div class="detail-panel" id="detail-panel" style="display:none;">
+    <h3 id="detail-title">—</h3>
+    <div class="legend">
+      <span class="actual"><span class="swatch"></span>Actual price</span>
+      <span class="predicted"><span class="swatch"></span>Model prediction</span>
+>>>>>>> parent of 4839bd4 (Add prediction performance metrics)
     </div>
   </div>
 
