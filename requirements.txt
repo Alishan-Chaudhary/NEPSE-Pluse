@@ -1,0 +1,7 @@
+Flask>=3.0.3
+APScheduler>=3.10.4
+nepse-scraper==0.1.6
+numpy>=2.1
+scikit-learn>=1.6
+joblib>=1.4.2
+pytz>=2024.1
