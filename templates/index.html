@@ -25,6 +25,10 @@
     <h1>NEPSE Pulse</h1>
     <div class="tagline">Live index &amp; stock forecast — search any listed stock</div>
   </div>
+  <div class="search-bar">
+    <input type="text" id="symbol-search" placeholder="Search symbol or company" autocomplete="off">
+    <div class="search-results" id="search-results"></div>
+  </div>
   <div class="status-cluster">
     <span id="clock">--:--:--</span>
     <span class="badge closed" id="market-badge"><span class="dot"></span><span id="market-badge-text">checking…</span></span>
@@ -32,11 +36,6 @@
 </header>
 
 <main>
-
-  <div class="search-bar">
-    <input type="text" id="symbol-search" placeholder="Search any NEPSE symbol or company (e.g. NABIL, Everest Bank)…" autocomplete="off">
-    <div class="search-results" id="search-results"></div>
-  </div>
 
   <section class="hero" id="hero">
     <div>
