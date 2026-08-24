@@ -80,6 +80,19 @@
 
   <div class="detail-panel" id="detail-panel" style="display:none;">
     <h3 id="detail-title">—</h3>
+    <div class="detail-quote">
+      <div><span>Current Price</span><strong id="detail-current">—</strong></div>
+      <div><span>Forecast</span><strong id="detail-forecast">—</strong></div>
+    </div>
+    <div class="performance" id="performance">
+      <div class="performance-heading">Prediction Performance <span id="performance-source"></span></div>
+      <div class="performance-grid">
+        <div><span>MAE</span><strong id="performance-mae">Not enough data</strong></div>
+        <div><span>Avg Error</span><strong id="performance-error">Not enough data</strong></div>
+        <div><span>Direction Accuracy</span><strong id="performance-direction">Not enough data</strong></div>
+        <div><span>Evaluated Predictions</span><strong id="performance-count">0</strong></div>
+      </div>
+    </div>
     <div class="legend">
       <span class="actual"><span class="swatch"></span>Actual price</span>
       <span class="predicted"><span class="swatch"></span>Model prediction</span>
